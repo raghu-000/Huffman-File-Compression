@@ -1,0 +1,35 @@
+name: Huffman Compression Test
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Compile C++ program
+        run: g++ -std=c++17 -O2 -Wall -Wextra huff.cpp -o huff
+
+      - name: Test compression and decompression
+        run: |
+          ./huff c tiny.txt compressed.hf
+          ./huff d compressed.hf restored.txt
+          cmp tiny.txt restored.txt
+          echo "Original file recovered successfully!"
+
+      - name: Test compression efficiency
+        run: |
+          python3 -c "open('repeated.txt','wb').write(b'AAAAABBC'*8192)"
+          ./huff c repeated.txt repeated.hf
+          ./huff d repeated.hf recovered.txt
+          cmp repeated.txt recovered.txt
+          wc -c repeated.txt repeated.hf
+          test "$(wc -c < repeated.hf)" -lt "$(wc -c < repeated.txt)"
+          echo "All tests passed successfully!"
